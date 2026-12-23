@@ -1,0 +1,66 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+}
+
+enum Status {
+  BOOKED
+  PICKED_UP
+  IN_TRANSIT
+  ARRIVED
+  DELIVERED
+}
+
+model User {
+  id            Int               @id @default(autoincrement())
+  name          String
+  email         String            @unique
+  password_hash String
+  role          Role
+  shipments     Shipment[]
+  histories     ShipmentHistory[]
+
+  @@map("users")
+}
+
+model Shipment {
+  id              Int               @id @default(autoincrement())
+  tracking_number String            @unique
+  sender          String
+  receiver        String
+  origin          String
+  destination     String
+  cargo_type      String
+  status          Status            @default(BOOKED)
+  created_by      Int
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @updatedAt
+  creator         User              @relation(fields: [created_by], references: [id])
+  histories       ShipmentHistory[]
+
+  @@map("shipments")
+}
+
+model ShipmentHistory {
+  id          Int      @id @default(autoincrement())
+  shipment_id Int
+  status      Status
+  location    String
+  note        String?  @db.Text
+  updated_by  Int
+  created_at  DateTime @default(now())
+  shipment    Shipment @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+  updater     User     @relation(fields: [updated_by], references: [id])
+
+  @@map("shipment_histories")
+}
